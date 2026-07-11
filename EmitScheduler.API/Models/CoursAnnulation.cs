@@ -17,6 +17,9 @@ public class CoursAnnulation
     public string Motif { get; set; } = string.Empty;
     
     public DateTime DateDemande { get; set; } = DateTime.UtcNow;
+
+    // 🆕 La date précise du cours concerné (calculée automatiquement par le backend)
+    public DateOnly DateConcernee { get; set; }
     
     public string Statut { get; set; } = "En attente"; 
     

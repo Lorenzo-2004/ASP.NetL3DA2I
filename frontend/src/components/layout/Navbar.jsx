@@ -1,9 +1,31 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import api from '../../services/api'; // ⚠️ adapte le chemin si besoin
 import { Bell, User, LogOut } from 'lucide-react';
 
 export default function Navbar() {
     const { user, logout } = useAuth();
+    const navigate = useNavigate();
+    const [nbEnAttente, setNbEnAttente] = useState(0);
+
+    useEffect(() => {
+        const fetchNbEnAttente = async () => {
+            try {
+                const res = await api.get('/emploidutemps/annulations', {
+                    params: { statut: 'En attente' }
+                });
+                setNbEnAttente(res.data.length);
+            } catch (err) {
+                console.error("Erreur chargement notifications", err);
+            }
+        };
+
+        fetchNbEnAttente();
+        // Rafraîchit le compteur toutes les 60s pour rester à jour sans recharger la page
+        const interval = setInterval(fetchNbEnAttente, 60000);
+        return () => clearInterval(interval);
+    }, []);
 
     return (
         <header className="h-16 bg-white border-b border-slate-200 fixed top-0 right-0 left-0 z-30 flex items-center justify-between px-6 shadow-sm">
@@ -22,9 +44,17 @@ export default function Navbar() {
                 </nav>
 
                 {/* Bouton Cloche Notifications */}
-                <button className="p-2 text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-full transition-all relative">
+                <button
+                    onClick={() => navigate('/admin/annulations')}
+                    className="p-2 text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-full transition-all relative"
+                    title="Demandes d'annulation en attente"
+                >
                     <Bell className="h-4 w-4" />
-                    <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-blue-500 rounded-full ring-2 ring-white"></span>
+                    {nbEnAttente > 0 && (
+                        <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-red-500 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white">
+                            {nbEnAttente > 9 ? '9+' : nbEnAttente}
+                        </span>
+                    )}
                 </button>
 
                 <div className="h-8 w-px bg-slate-200"></div>

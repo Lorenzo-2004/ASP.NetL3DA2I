@@ -328,46 +328,123 @@ public class EmploiDuTempsController : ControllerBase
     }
 
     // POST: api/emploidutemps/annuler/{id}
-    [HttpPost("annuler/{id:int}")]
-    [Authorize(Roles = "Professeur")]
-    public async Task<IActionResult> AnnulerCours(int id, [FromBody] CreateAnnulationDto dto)
+    // POST: api/emploidutemps/annuler/{id}
+[HttpPost("annuler/{id:int}")]
+[Authorize(Roles = "Professeur")]
+public async Task<IActionResult> AnnulerCours(int id, [FromBody] CreateAnnulationDto dto)
+{
+    var emploi = await _db.EmploisDuTemps
+        .Include(e => e.Cours)
+        .Include(e => e.Professeur)
+        .FirstOrDefaultAsync(e => e.Id == id);
+    
+    if (emploi == null)
+        return NotFound("Cours non trouvé");
+    
+    var professeur = await GetCurrentProfesseur();
+    if (emploi.ProfesseurId != professeur?.Id)
+        return Forbid("Vous ne pouvez annuler que vos propres cours");
+
+    var dateConcernee = ProchaineOccurrence(emploi.Jour, emploi.HeureFin);
+
+    // On bloque seulement si une demande existe déjà pour CETTE occurrence précise
+    // (pas pour toutes les semaines à venir)
+    var existe = await _db.CoursAnnulations
+        .AnyAsync(ca => ca.EmploiDuTempsId == id
+                     && ca.DateConcernee == dateConcernee
+                     && ca.Statut != "Refusé");
+    if (existe)
+        return Conflict($"Une demande existe déjà pour le {dateConcernee:dd/MM/yyyy}.");
+
+    var annulation = new CoursAnnulation
     {
-        var emploi = await _db.EmploisDuTemps
-            .Include(e => e.Cours)
-            .Include(e => e.Professeur)
-            .FirstOrDefaultAsync(e => e.Id == id);
-        
-        if (emploi == null)
-            return NotFound("Cours non trouvé");
-        
-        var professeur = await GetCurrentProfesseur();
-        if (emploi.ProfesseurId != professeur?.Id)
-            return Forbid("Vous ne pouvez annuler que vos propres cours");
-        
-        // Vérifier si une demande existe déjà
-        var existe = await _db.CoursAnnulations
-            .AnyAsync(ca => ca.EmploiDuTempsId == id && ca.Statut == "En attente");
-        if (existe)
-            return Conflict("Une demande d'annulation est déjà en attente pour ce cours");
-        
-        var annulation = new CoursAnnulation
-        {
-            EmploiDuTempsId = id,
-            ProfesseurId = professeur.Id,
-            Motif = dto.Motif,
-            DateDemande = DateTime.UtcNow,
-            Statut = "En attente"
-        };
-        
-        _db.CoursAnnulations.Add(annulation);
-        await _db.SaveChangesAsync();
-        
-        return Ok(new { 
-            message = "Demande d'annulation envoyée à l'admin",
-            cours = emploi.Cours.Intitule,
-            date = emploi.Jour.ToString(),
-        });
-    }
+        EmploiDuTempsId = id,
+        ProfesseurId = professeur.Id,
+        Motif = dto.Motif,
+        DateDemande = DateTime.UtcNow,
+        DateConcernee = dateConcernee,
+        Statut = "En attente"
+    };
+    
+    _db.CoursAnnulations.Add(annulation);
+    await _db.SaveChangesAsync();
+    
+    return Ok(new { 
+        message = "Demande d'annulation envoyée à l'admin",
+        cours = emploi.Cours.Intitule,
+        dateConcernee = dateConcernee.ToString("dd/MM/yyyy")
+    });
+}
+
+// GET: api/emploidutemps/professeur/mes-annulations
+[HttpGet("professeur/mes-annulations")]
+[Authorize(Roles = "Professeur")]
+public async Task<ActionResult<IEnumerable<CoursAnnulationDto>>> GetMesAnnulations()
+{
+    var professeur = await GetCurrentProfesseur();
+    if (professeur == null) return NotFound("Professeur non trouvé");
+
+    var annulations = await _db.CoursAnnulations
+        .Include(ca => ca.EmploiDuTemps).ThenInclude(e => e.Cours)
+        .Include(ca => ca.Professeur)
+        .Where(ca => ca.ProfesseurId == professeur.Id)
+        .OrderByDescending(ca => ca.DateDemande)
+        .ToListAsync();
+
+    return Ok(annulations.Select(MapAnnulation));
+}
+
+// GET: api/emploidutemps/annulations?statut=En attente
+[HttpGet("annulations")]
+[Authorize(Roles = "Admin")]
+public async Task<ActionResult<IEnumerable<CoursAnnulationDto>>> GetAnnulations([FromQuery] string? statut)
+{
+    var query = _db.CoursAnnulations
+        .Include(ca => ca.EmploiDuTemps).ThenInclude(e => e.Cours)
+        .Include(ca => ca.Professeur)
+        .AsQueryable();
+
+    if (!string.IsNullOrEmpty(statut))
+        query = query.Where(ca => ca.Statut == statut);
+
+    var annulations = await query.OrderByDescending(ca => ca.DateDemande).ToListAsync();
+    return Ok(annulations.Select(MapAnnulation));
+}
+
+// POST: api/emploidutemps/annulations/{id}/traiter
+[HttpPost("annulations/{id:int}/traiter")]
+[Authorize(Roles = "Admin")]
+public async Task<IActionResult> TraiterAnnulation(int id, [FromBody] TraiterAnnulationDto dto)
+{
+    if (dto.Statut != "Approuvé" && dto.Statut != "Refusé")
+        return BadRequest("Statut invalide. Utilisez 'Approuvé' ou 'Refusé'.");
+
+    var annulation = await _db.CoursAnnulations
+        .Include(ca => ca.EmploiDuTemps).ThenInclude(e => e.Cours)
+        .Include(ca => ca.Professeur)
+        .FirstOrDefaultAsync(ca => ca.Id == id);
+
+    if (annulation == null)
+        return NotFound("Demande d'annulation introuvable");
+
+    if (annulation.Statut != "En attente")
+        return Conflict("Cette demande a déjà été traitée.");
+
+    var adminIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    annulation.Statut = dto.Statut;
+    annulation.CommentaireAdmin = dto.CommentaireAdmin;
+    annulation.DateTraitement = DateTime.UtcNow;
+    annulation.TraiteParAdminId = adminIdClaim != null ? int.Parse(adminIdClaim) : null;
+
+    await _db.SaveChangesAsync();
+
+    return Ok(new
+    {
+        message = $"Demande {dto.Statut.ToLower()}",
+        cours = annulation.EmploiDuTemps.Cours.Intitule,
+        professeur = $"{annulation.Professeur.Prenom} {annulation.Professeur.Nom}"
+    });
+}
 
     // ==================== HELPERS ====================
 
@@ -400,4 +477,31 @@ public class EmploiDuTempsController : ControllerBase
         if (string.IsNullOrEmpty(email)) return null;
         return await _db.Professeurs.FirstOrDefaultAsync(p => p.Email == email);
     }
+    private static DateOnly ProchaineOccurrence(DayOfWeek jour, TimeOnly heureFin)
+{
+    var maintenant = DateTime.Now;
+    var aujourdHui = DateOnly.FromDateTime(maintenant.Date);
+    int diff = ((int)jour - (int)aujourdHui.DayOfWeek + 7) % 7;
+
+    // Si c'est aujourd'hui mais que l'heure de fin est déjà passée, on vise la semaine prochaine
+    if (diff == 0 && TimeOnly.FromDateTime(maintenant) > heureFin)
+        diff = 7;
+
+    return aujourdHui.AddDays(diff);
+}
+
+private static CoursAnnulationDto MapAnnulation(CoursAnnulation ca) => new(
+    ca.Id,
+    ca.EmploiDuTempsId,
+    ca.EmploiDuTemps.Cours.Intitule,
+    $"{ca.Professeur.Prenom} {ca.Professeur.Nom}",
+    ca.Motif,
+    ca.DateDemande,
+    ca.Statut,
+    ca.CommentaireAdmin,
+    ca.EmploiDuTemps.Jour.ToString(),
+    ca.EmploiDuTemps.HeureDebut.ToString("HH:mm"),
+    ca.EmploiDuTemps.HeureFin.ToString("HH:mm"),
+    ca.DateConcernee.ToString("dd/MM/yyyy")
+);
 }

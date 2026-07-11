@@ -14,6 +14,9 @@ import GestionCours from './pages/admin/GestionCours';
 import GestionSalles from './pages/admin/GestionSalle';
 import GestionEDT from './pages/admin/GestionEDT';
 
+import EmploiDuTemps from './pages/professeur/EmploiDuTemps';
+import GestionAnnulations from './pages/admin/GestionAnnulations';
+
 export default function App() {
   return (
     <Routes>
@@ -38,7 +41,13 @@ export default function App() {
         <Route path="professeurs" element={<GestionProfesseurs />} />
         <Route path="salles" element={<GestionSalles />} />
         <Route path="edt" element={<GestionEDT />} />
+        <Route path='annulations' element={<GestionAnnulations/> } />
       </Route>
+
+      <Route path='/EmploiDuTemps' element={<EmploiDuTemps />} />
+     
+
+     
 
       {/* Redirection automatique vers login si la route n'existe pas */}
       <Route path="*" element={<Navigate to="/login" replace />} />

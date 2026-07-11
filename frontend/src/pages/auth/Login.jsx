@@ -18,7 +18,7 @@ export default function Login() {
         setLoading(true);
 
         try {
-            const response = await fetch('http://localhost:51488/api/auth/login', {
+            const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -37,10 +37,12 @@ export default function Login() {
             login(data);
 
             // 💡 LOGIQUE DE REDIRECTION STRICTE ET DYNAMIQUE PAR RÔLE
-            if (data.role === 'Admin' || data.role === 'Administration') {
+            // ⚠️ Les rôles doivent correspondre exactement à ceux utilisés
+            // dans les [Authorize(Roles = "...")] du backend.
+            if (data.role === 'Admin') {
                 navigate('/admin/dashboard'); // Espace unique Admin
-            } else if (data.role === 'Enseignant') {
-                navigate('/professeur/emploi'); // Espace unique Enseignant
+            } else if (data.role === 'Professeur') {
+                navigate('/EmploiDuTemps'); // Espace unique Professeur
             } else if (data.role === 'Etudiant') {
                 navigate('/etudiant/emploi'); // Espace unique Étudiant
             } else {
@@ -153,8 +155,10 @@ export default function Login() {
                         </button>
                     </div>
 
+                    {/* Le lien d'inscription ne concerne que les étudiants,
+                        les comptes professeurs étant créés par l'admin */}
                     <div className="text-center mt-8 text-sm text-slate-600">
-                        Vous n'avez pas encore de compte ?{' '}
+                        Vous êtes étudiant et n'avez pas encore de compte ?{' '}
                         <span onClick={() => navigate('/register')} className="font-bold text-slate-900 hover:underline cursor-pointer">
                             Créer un compte
                         </span>

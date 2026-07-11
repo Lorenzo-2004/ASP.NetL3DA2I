@@ -91,7 +91,8 @@ public record CoursAnnulationDto(
     string? CommentaireAdmin = null,
     string? Jour = null,
     string? HeureDebut = null,
-    string? HeureFin = null);
+    string? HeureFin = null,
+    string? DateConcernee = null);
 
 public record CreateAnnulationDto(
     string Motif);

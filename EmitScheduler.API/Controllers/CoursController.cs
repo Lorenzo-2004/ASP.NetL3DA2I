@@ -40,23 +40,25 @@ public class CoursController : ControllerBase
 
     // --- PARTIE GESTION DES COURS (Utilise le nouveau DTO) ---
     [HttpGet("definitions")]
-    [Authorize(Roles = "Admin")]
-    public async Task<ActionResult> GetAllDefinitions()
-    {
-        var cours = await _db.Cours
-            .Include(c => c.ProfesseurCours).ThenInclude(pc => pc.Professeur)
-            .Include(c => c.Niveau)
-            .Select(c => new {
-                c.Id,
-                c.Intitule,
-                // S'assurer que ces propriétés existent
-                NiveauLabel = c.Niveau.Label, 
-                ProfesseursNoms = c.ProfesseurCours.Select(pc => pc.Professeur.Nom).ToList()
-            })
-            .ToListAsync();
+[Authorize(Roles = "Admin")]
+public async Task<ActionResult> GetAllDefinitions()
+{
+    var cours = await _db.Cours
+        .Include(c => c.ProfesseurCours).ThenInclude(pc => pc.Professeur)
+        .Include(c => c.Niveau)
+        .Select(c => new {
+            c.Id,
+            c.Intitule,
+            c.Description,
+            c.NiveauId,
+            NiveauLabel = c.Niveau.Label,
+            ProfesseursNoms = c.ProfesseurCours.Select(pc => pc.Professeur.Nom).ToList(),
+            ProfesseurIds = c.ProfesseurCours.Select(pc => pc.ProfesseurId).ToList()
+        })
+        .ToListAsync();
 
-        return Ok(cours);
-    }
+    return Ok(cours);
+}
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
@@ -79,14 +81,23 @@ public class CoursController : ControllerBase
         return Ok(new { id = cours.Id });
     }
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Delete(int id) {
-        var cours = await _db.Cours.FindAsync(id);
-        if (cours == null) return NotFound();
-        _db.Cours.Remove(cours);
-        await _db.SaveChangesAsync();
-        return NoContent();
-    }
+[Authorize(Roles = "Admin")]
+public async Task<IActionResult> Delete(int id)
+{
+    var cours = await _db.Cours
+        .Include(c => c.ProfesseurCours)
+        .FirstOrDefaultAsync(c => c.Id == id);
+    if (cours == null) return NotFound();
+
+    var utiliseDansEdt = await _db.EmploisDuTemps.AnyAsync(e => e.CoursId == id);
+    if (utiliseDansEdt)
+        return Conflict("Ce cours est utilisé dans l'emploi du temps. Retirez d'abord les créneaux concernés avant de le supprimer.");
+
+    _db.ProfesseurCours.RemoveRange(cours.ProfesseurCours);
+    _db.Cours.Remove(cours);
+    await _db.SaveChangesAsync();
+    return NoContent();
+}
 
     [HttpPut("{id}")]
     [Authorize(Roles = "Admin")]

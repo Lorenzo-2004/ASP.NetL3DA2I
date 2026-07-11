@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "https://localhost:51487/api",
+    baseURL: "/api",
 });
 
 api.interceptors.request.use((config) => {

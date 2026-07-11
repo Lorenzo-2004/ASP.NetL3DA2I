@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { FaEdit, FaTrash, FaPlus, FaTimes, FaUserTie } from 'react-icons/fa';
+import { FaEdit, FaTrash, FaPlus, FaTimes, FaUserTie, FaCopy, FaCheck } from 'react-icons/fa';
 
 export default function GestionProfesseurs() {
     const [professeurs, setProfesseurs] = useState([]);
@@ -9,6 +9,11 @@ export default function GestionProfesseurs() {
 
     const [showModal, setShowModal] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+    const [error, setError] = useState('');
+
+    // 🔑 Nouvel état : identifiants générés après création d'un professeur
+    const [nouveauCompte, setNouveauCompte] = useState(null); // { email, motDePasseTemporaire }
+    const [copie, setCopie] = useState(false);
 
     const [formData, setFormData] = useState({
         id: '',
@@ -47,11 +52,8 @@ export default function GestionProfesseurs() {
 
     // Gestion de l'ouverture de la modale
     const openModal = (p = null) => {
+        setError('');
         if (p) {
-            // Pour l'édition, il faudra probablement adapter si votre DTO de retour 
-            // ne contient que les noms et non les IDs. 
-            // Note: Si le Map du controller ne renvoie que des strings, 
-            // l'édition nécessite souvent un appel GetById ou un DTO plus complet.
             setFormData({
                 id: p.id,
                 nom: p.nom,
@@ -78,31 +80,54 @@ export default function GestionProfesseurs() {
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm("Supprimer ce professeur ?")) {
+        if (window.confirm("Supprimer ce professeur ? Son compte de connexion sera aussi supprimé.")) {
             const token = localStorage.getItem('token');
-            await axios.delete(`/api/professeurs/${id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            fetchData();
+            try {
+                await axios.delete(`/api/professeurs/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                fetchData();
+            } catch (err) {
+                alert(err.response?.data || "Erreur lors de la suppression");
+            }
         }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setError('');
         const token = localStorage.getItem('token');
         const config = { headers: { Authorization: `Bearer ${token}` } };
 
         try {
             if (isEditing) {
                 await axios.put(`/api/professeurs/${formData.id}`, formData, config);
+                setShowModal(false);
+                fetchData();
             } else {
-                await axios.post('/api/professeurs', formData, config);
+                const res = await axios.post('/api/professeurs', formData, config);
+                // 🔑 Le backend renvoie maintenant { professeur, motDePasseTemporaire }
+                setShowModal(false);
+                setNouveauCompte({
+                    email: res.data.professeur.email,
+                    nom: res.data.professeur.nom,
+                    prenom: res.data.professeur.prenom,
+                    motDePasseTemporaire: res.data.motDePasseTemporaire
+                });
+                fetchData();
             }
-            setShowModal(false);
-            fetchData();
         } catch (err) {
-            alert("Erreur lors de l'enregistrement");
+            const data = err.response?.data;
+            const message = typeof data === 'string' ? data : data?.message || "Erreur lors de l'enregistrement";
+            setError(message);
         }
+    };
+
+    const copierIdentifiants = () => {
+        const texte = `Email : ${nouveauCompte.email}\nMot de passe temporaire : ${nouveauCompte.motDePasseTemporaire}`;
+        navigator.clipboard.writeText(texte);
+        setCopie(true);
+        setTimeout(() => setCopie(false), 2000);
     };
 
     return (
@@ -129,7 +154,6 @@ export default function GestionProfesseurs() {
                             <th className="px-6 py-4 text-xs font-bold text-gray-600 uppercase">Professeur</th>
                             <th className="px-6 py-4 text-xs font-bold text-gray-600 uppercase">Email</th>
                             <th className="px-6 py-4 text-xs font-bold text-gray-600 uppercase">Mentions</th>
-                            {/* <th className="px-6 py-4 text-xs font-bold text-gray-600 uppercase">Cours</th> */}
                             <th className="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase">Actions</th>
                         </tr>
                     </thead>
@@ -152,13 +176,6 @@ export default function GestionProfesseurs() {
                                         ))}
                                     </div>
                                 </td>
-                                {/* <td className="px-6 py-4">
-                                    <div className="flex flex-wrap gap-1">
-                                        {p.cours.map((c, i) => (
-                                            <span key={i} className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded-md">{c}</span>
-                                        ))}
-                                    </div>
-                                </td> */}
                                 <td className="px-6 py-4">
                                     <div className="flex justify-center gap-2">
                                         <button onClick={() => openModal(p)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"><FaEdit /></button>
@@ -185,6 +202,18 @@ export default function GestionProfesseurs() {
                         </div>
 
                         <form onSubmit={handleSubmit} className="p-6 space-y-6">
+                            {error && (
+                                <div className="p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-200">
+                                    {error}
+                                </div>
+                            )}
+
+                            {!isEditing && (
+                                <div className="p-3 bg-blue-50 text-blue-700 text-xs rounded-lg border border-blue-100">
+                                    Un compte de connexion sera automatiquement créé pour ce professeur, avec un mot de passe temporaire généré à transmettre.
+                                </div>
+                            )}
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1">
                                     <label className="text-sm font-semibold text-gray-600">Nom</label>
@@ -235,24 +264,6 @@ export default function GestionProfesseurs() {
                                         ))}
                                     </div>
                                 </div>
-
-                                {/* Sélection Cours */}
-                                {/* <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-600">Cours enseignés</label>
-                                    <div className="h-40 overflow-y-auto border rounded-xl p-3 space-y-2 bg-gray-50">
-                                        {cours.map(c => (
-                                            <label key={c.id} className="flex items-center gap-3 p-2 hover:bg-white rounded-lg cursor-pointer transition">
-                                                <input
-                                                    type="checkbox"
-                                                    className="w-4 h-4 rounded text-blue-600"
-                                                    checked={formData.coursIds.includes(c.id)}
-                                                    onChange={() => toggleSelection(c.id, 'coursIds')}
-                                                />
-                                                <span className="text-sm text-gray-700">{c.intitule}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div> */}
                             </div>
 
                             <div className="flex gap-3 pt-4">
@@ -271,6 +282,44 @@ export default function GestionProfesseurs() {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Identifiants générés (affichée une seule fois après création) */}
+            {nouveauCompte && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                    <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+                        <div className="p-6">
+                            <div className="flex justify-between items-start mb-1">
+                                <h2 className="text-lg font-bold text-gray-800">Compte professeur créé</h2>
+                                <button onClick={() => setNouveauCompte(null)} className="text-gray-400 hover:text-gray-600">
+                                    <FaTimes size={18} />
+                                </button>
+                            </div>
+                            <p className="text-sm text-gray-500 mb-4">
+                                {nouveauCompte.prenom} {nouveauCompte.nom} peut se connecter avec ces identifiants. Le mot de passe ne sera plus affiché après fermeture de cette fenêtre.
+                            </p>
+
+                            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4 space-y-2 text-sm">
+                                <div>
+                                    <span className="text-gray-500">Email : </span>
+                                    <span className="font-mono text-gray-900">{nouveauCompte.email}</span>
+                                </div>
+                                <div>
+                                    <span className="text-gray-500">Mot de passe temporaire : </span>
+                                    <span className="font-mono font-semibold text-gray-900">{nouveauCompte.motDePasseTemporaire}</span>
+                                </div>
+                            </div>
+
+                            <button
+                                onClick={copierIdentifiants}
+                                className="w-full flex items-center justify-center gap-2 bg-blue-900 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-800 transition"
+                            >
+                                {copie ? <FaCheck /> : <FaCopy />}
+                                {copie ? "Copié !" : "Copier les identifiants"}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

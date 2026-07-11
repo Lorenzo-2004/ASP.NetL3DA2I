@@ -60,6 +60,9 @@ namespace EmitScheduler.API.Migrations
                     b.Property<string>("CommentaireAdmin")
                         .HasColumnType("text");
 
+                    b.Property<DateOnly>("DateConcernee")
+                        .HasColumnType("date");
+
                     b.Property<DateTime>("DateDemande")
                         .HasColumnType("timestamp with time zone");
 

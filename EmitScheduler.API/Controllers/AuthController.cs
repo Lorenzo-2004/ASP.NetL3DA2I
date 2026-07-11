@@ -26,40 +26,40 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+{
+    if (await _context.Users.AnyAsync(u => u.Email == request.Email))
+        return BadRequest(new { message = "Cet email est déjà utilisé" });
+
+    var user = new User
     {
-        if (await _context.Users.AnyAsync(u => u.Email == request.Email))
-            return BadRequest(new { message = "Cet email est déjà utilisé" });
+        Email = request.Email,
+        PasswordHash = HashPassword(request.Password),
+        FirstName = request.FirstName,
+        LastName = request.LastName,
+        Role = "Etudiant", // 🔒 Forcé : l'inscription publique ne peut créer que des étudiants
+        CreatedAt = DateTime.UtcNow,
+        NumeroEtudiant = request.NumeroEtudiant,
+        Specialite = request.Specialite,
+        IsActive = true
+    };
 
-        var user = new User
-        {
-            Email = request.Email,
-            PasswordHash = HashPassword(request.Password),
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            Role = request.Role ?? "Etudiant",
-            CreatedAt = DateTime.UtcNow,
-            NumeroEtudiant = request.NumeroEtudiant,
-            Specialite = request.Specialite,
-            IsActive = true
-        };
+    _context.Users.Add(user);
+    await _context.SaveChangesAsync();
 
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+    var roles = new List<string> { user.Role };
+    var token = _jwtService.GenerateToken(user.Id.ToString(), user.Email, roles);
 
-        var roles = new List<string> { user.Role };
-        var token = _jwtService.GenerateToken(user.Id.ToString(), user.Email, roles);
-
-        return Ok(new 
-        { 
-            token, 
-            user.Email, 
-            user.FirstName, 
-            user.LastName,
-            user.Role,
-            userId = user.Id 
-        });
-    }
+    return Ok(new
+    {
+        token,
+        user.Email,
+        user.FirstName,
+        user.LastName,
+        user.Role,
+        userId = user.Id
+    });
+}
 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
