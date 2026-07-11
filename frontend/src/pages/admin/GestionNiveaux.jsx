@@ -60,7 +60,7 @@ export default function GestionNiveaux() {
     };
 
     return (
-        <div className="p-8 bg-gray-50/50 min-h-screen">
+        <div className="pt-8 pl-28 bg-gray-50/50 min-h-screen">
             <div className="max-w-5xl mx-auto">
                 <div className="mb-8">
                     <h1 className="text-2xl font-bold text-gray-900">Gestion des Niveaux</h1>

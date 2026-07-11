@@ -106,7 +106,7 @@ export default function GestionProfesseurs() {
     };
 
     return (
-        <div className="w-full h-full p-4 md:p-8 bg-gray-50">
+        <div className="l pt-8 pl-28 bg-gray-50">
             {/* Header */}
             <div className="flex justify-between items-center mb-8">
                 <div>

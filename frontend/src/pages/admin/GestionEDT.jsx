@@ -110,7 +110,7 @@ export default function GestionEDT() {
     };
 
     return (
-        <div className="p-8">
+        <div className="pt-8 pl-28">
             <h1 className="text-2xl font-bold mb-6">Gestion de l'Emploi du Temps</h1>
 
             {/* Formulaire de création */}

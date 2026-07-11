@@ -55,13 +55,13 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen w-full flex flex-col md:flex-row font-sans antialiased bg-gray-50">
+        <div className="pr-48 pl-48 min-h-screen w-full flex flex-col md:flex-row font-sans antialiased bg-gray-50">
 
             <div className="w-full md:w-1/2 bg-[#002347] text-white p-8 md:p-16 flex flex-col justify-between relative overflow-hidden">
                 <div>
                     <div className="flex items-center gap-2 text-xl font-bold tracking-wide">
-                        <GraduationCap className="h-7 w-7 text-white" />
-                        <span>EMIT Portal</span>
+                        <GraduationCap className="h-14 w-14 text-white" />
+                        <span>Ecole de Management et d'Innovation Technologique</span>
                     </div>
                     <div className="mt-24 max-w-md">
                         <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">

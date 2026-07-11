@@ -89,7 +89,7 @@ export default function GestionEtudiants() {
     const niveauxFiltres = formData.mentionId ? niveaux.filter(n => n.mentionId == formData.mentionId) : [];
 
     return (
-        <div className="flex-1 p-8 bg-gray-50 min-h-screen">
+        <div className="flex-1 pt-8 pl-28 bg-gray-50 min-h-screen">
             <div className="flex justify-between items-center mb-8">
                 <h1 className="text-3xl font-bold text-gray-800">Gestion des Étudiants</h1>
                 <button onClick={() => openModal()} className="px-6 py-2.5 bg-blue-900 text-white rounded-lg shadow-md hover:bg-blue-800 transition">

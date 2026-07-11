@@ -80,7 +80,7 @@ export default function GestionCours() {
     };
 
     return (
-        <div className="p-8 bg-gray-50 min-h-screen">
+        <div className="pt-8 pl-28 bg-gray-50 min-h-screen">
             <div className="flex justify-between items-center mb-8">
                 <h1 className="text-2xl font-bold text-gray-900">Gestion des Cours</h1>
                 <button onClick={() => { setEditingId(null); setShowModal(true); }} className="flex items-center gap-2 px-5 py-2 bg-[#0a192f] text-white rounded-lg hover:bg-blue-950">

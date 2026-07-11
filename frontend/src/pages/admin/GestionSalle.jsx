@@ -70,7 +70,7 @@ export default function GestionSalles() {
     };
 
     return (
-        <div className="w-full h-full p-8 bg-gray-50">
+        <div className=" pt-8 pl-28 bg-gray-50">
             <div className="flex justify-between items-center mb-8">
                 <h1 className="text-3xl font-bold text-gray-800">Gestion des Salles</h1>
                 <button onClick={() => openModal()} className="flex items-center gap-2 px-6 py-3 bg-blue-900 text-white rounded-xl hover:bg-blue-800">
@@ -80,7 +80,7 @@ export default function GestionSalles() {
 
             <div className="w-full bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                 <table className="w-full border-collapse text-left">
-                    <thead className="bg-gray-50 border-b">
+                    <thead className="bg-gray-50 border-b border-gray-200">
                         <tr>
                             <th className="px-6 py-4 text-xs font-bold text-gray-600 uppercase">Salle</th>
                             <th className="px-6 py-4 text-xs font-bold text-gray-600 uppercase">Capacité</th>

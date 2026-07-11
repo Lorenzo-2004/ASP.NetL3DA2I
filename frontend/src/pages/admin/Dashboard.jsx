@@ -64,7 +64,7 @@ export default function Dashboard() {
     }, []);
 
     return (
-        <div className="p-6 bg-slate-50 min-h-screen font-sans antialiased text-slate-800">
+        <div className="pt-6 pl-28  bg-slate-50 min-h-screen font-sans antialiased text-slate-800">
 
             {/* ENTÊTE DU TABLEAU DE BORD */}
             <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

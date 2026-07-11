@@ -120,7 +120,7 @@ export default function GestionMentions() {
   };
 
     return (
-        <div className="w-full space-y-8 animate-fadeIn relative">
+        <div className="pt-8 pl-28 w-full space-y-8 animate-fadeIn relative">
 
             {/* 📝 ENTÊTE DE LA PAGE */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
