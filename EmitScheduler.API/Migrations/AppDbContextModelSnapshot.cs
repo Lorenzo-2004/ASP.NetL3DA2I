@@ -42,9 +42,14 @@ namespace EmitScheduler.API.Migrations
                     b.Property<int>("NiveauId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("ProfesseurId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NiveauId");
+
+                    b.HasIndex("ProfesseurId");
 
                     b.ToTable("Cours");
                 });
@@ -362,6 +367,9 @@ namespace EmitScheduler.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("MotDePasseTemporaireVisible")
+                        .HasColumnType("text");
+
                     b.Property<string>("NumeroEtudiant")
                         .HasColumnType("text");
 
@@ -404,7 +412,13 @@ namespace EmitScheduler.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EmitScheduler.API.Models.Professeur", "Professeur")
+                        .WithMany()
+                        .HasForeignKey("ProfesseurId");
+
                     b.Navigation("Niveau");
+
+                    b.Navigation("Professeur");
                 });
 
             modelBuilder.Entity("EmitScheduler.API.Models.CoursAnnulation", b =>

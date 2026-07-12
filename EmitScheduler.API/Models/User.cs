@@ -21,6 +21,7 @@ public class User
 
     public string? NumeroEtudiant { get; set; }
     public string? Specialite { get; set; }
+    public string? MotDePasseTemporaireVisible { get; set; }
     
     public int? ProfesseurId { get; set; }
     public Professeur? Professeur { get; set; }

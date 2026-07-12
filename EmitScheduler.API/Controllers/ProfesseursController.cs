@@ -160,6 +160,22 @@ public class ProfesseursController : ControllerBase
 
         return Ok(new { motDePasseTemporaire = nouveauMotDePasse });
     }
+    [HttpGet("moi")]
+[Authorize(Roles = "Professeur")]
+public async Task<ActionResult<ProfesseurDto>> GetMoi()
+{
+    var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+    if (string.IsNullOrEmpty(email)) return Unauthorized();
+
+    var p = await _db.Professeurs
+        .Include(p => p.ProfesseurMentions).ThenInclude(pm => pm.Mention)
+        .Include(p => p.ProfesseurCours).ThenInclude(pc => pc.Cours)
+        .FirstOrDefaultAsync(p => p.Email == email);
+
+    if (p is null) return NotFound("Professeur introuvable.");
+
+    return Ok(Map(p));
+}
 
     private static ProfesseurDto Map(Professeur p) => new(
         p.Id, p.Nom, p.Prenom, p.Email,

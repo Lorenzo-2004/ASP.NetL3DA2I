@@ -16,6 +16,7 @@ import GestionEDT from './pages/admin/GestionEDT';
 
 import EmploiDuTemps from './pages/professeur/EmploiDuTemps';
 import GestionAnnulations from './pages/admin/GestionAnnulations';
+import Profil from './pages/professeur/Profil';
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
       </Route>
 
       <Route path='/EmploiDuTemps' element={<EmploiDuTemps />} />
+      <Route path="/professeur/profil" element={<Profil />} />
      
 
      

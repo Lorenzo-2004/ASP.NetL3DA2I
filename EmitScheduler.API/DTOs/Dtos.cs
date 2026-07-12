@@ -18,17 +18,20 @@ public record CreateProfesseurDto(string Nom, string Prenom, string Email, List<
 
 // ── COURS ─────────────────────────────────────────────────────────────────────
 public record CoursDto(
-    int Id, 
-    string Intitule, 
-    string Description, 
-    int NiveauId, 
-    List<int> ProfesseurIds
+    int Id,
+    string Intitule,
+    string? Description,
+    int NiveauId,
+    string NiveauLabel,
+    int? ProfesseurId,
+    string? ProfesseurNom
 );
+
 public record CreateCoursDto(
     string Intitule,
-    string Description,
+    string? Description,
     int NiveauId,
-    List<int> ProfesseurIds // Pour gérer le multi-select
+    int? ProfesseurId
 );
 
 // ── ETUDIANT ──────────────────────────────────────────────────────────────────

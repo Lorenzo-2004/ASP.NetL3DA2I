@@ -109,6 +109,33 @@ public async Task<IActionResult> Register([FromBody] RegisterRequest request)
             user.LastLoginAt
         });
     }
+    [HttpPost("change-password")]
+[Authorize]
+public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+{
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    if (userId == null) return Unauthorized();
+
+    var user = await _context.Users.FindAsync(int.Parse(userId));
+    if (user == null) return NotFound();
+
+    if (!VerifyPassword(request.MotDePasseActuel, user.PasswordHash))
+        return BadRequest(new { message = "Mot de passe actuel incorrect." });
+
+    if (string.IsNullOrWhiteSpace(request.NouveauMotDePasse) || request.NouveauMotDePasse.Length < 6)
+        return BadRequest(new { message = "Le nouveau mot de passe doit contenir au moins 6 caractères." });
+
+    user.PasswordHash = HashPassword(request.NouveauMotDePasse);
+    // Le mot de passe temporaire généré n'a plus d'intérêt à être conservé une fois changé par l'utilisateur
+    user.MotDePasseTemporaireVisible = null;
+
+    await _context.SaveChangesAsync();
+
+    return Ok(new { message = "Mot de passe mis à jour avec succès." });
+}
+
+// GET api/professeurs/moi
+
 
     private void SeedAdminUser()
     {
@@ -169,4 +196,9 @@ public class LoginRequest
 {
     public string Email { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
+}
+public class ChangePasswordRequest
+{
+    public string MotDePasseActuel { get; set; } = string.Empty;
+    public string NouveauMotDePasse { get; set; } = string.Empty;
 }

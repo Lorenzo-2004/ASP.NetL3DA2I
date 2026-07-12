@@ -135,9 +135,8 @@ public class EmploiDuTempsController : ControllerBase
         if (!profAppartientMention)
             return BadRequest($"Ce professeur n'appartient pas à la mention '{niveau.Mention.Code}'.");
 
-        var profEnseigneCours = await _db.ProfesseurCours
-            .AnyAsync(pc => pc.ProfesseurId == dto.ProfesseurId && pc.CoursId == dto.CoursId);
-        if (!profEnseigneCours)
+        var coursValide = await _db.Cours.AnyAsync(c => c.Id == dto.CoursId && c.ProfesseurId == dto.ProfesseurId);
+        if (!coursValide)
             return BadRequest("Ce professeur n'est pas assigné à ce cours.");
 
         var salleValide = await _db.Salles
@@ -190,9 +189,8 @@ public class EmploiDuTempsController : ControllerBase
         if (!profValide)
             return BadRequest("Ce professeur n'appartient pas à cette mention.");
 
-        var profEnseigneCours = await _db.ProfesseurCours
-            .AnyAsync(pc => pc.ProfesseurId == dto.ProfesseurId && pc.CoursId == dto.CoursId);
-        if (!profEnseigneCours)
+        var coursValide = await _db.Cours.AnyAsync(c => c.Id == dto.CoursId && c.ProfesseurId == dto.ProfesseurId);
+        if (!coursValide)
             return BadRequest("Ce professeur n'est pas assigné à ce cours.");
 
         if (!await _db.Salles.AnyAsync(s => s.Id == dto.SalleIdA && s.NiveauId == niveauA.Id))
